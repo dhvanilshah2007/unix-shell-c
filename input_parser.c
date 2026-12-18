@@ -1,0 +1,56 @@
+#include "mini_shell.h"
+
+char **input_parser(char *input)
+{
+    size_t max_size = MAX_INPUT;
+    char **tokens = malloc(max_size * sizeof(char *));
+    char *token = NULL;
+    size_t token_length = 0;
+    size_t idx = 0;
+
+    if (tokens == NULL)
+    {
+        perror("malloc");
+        exit(EXIT_FAILURE);
+    }
+
+    for (size_t i = 0; input[i] != '\0'; i++)
+    {
+        token = input + i;
+
+        while (input[i] && input[i] != ' ')
+        {
+            i++;
+            token_length++;
+        }
+
+        tokens[idx] = malloc((token_length + 1) * sizeof(char));
+        if (tokens[idx] == NULL)
+        {
+            perror("malloc");
+            exit(EXIT_FAILURE);
+        }
+
+        for (size_t j = 0; j < token_length; j++)
+        {
+            tokens[idx][j] = token[j];
+        }
+        tokens[idx][token_length] = '\0';
+        idx++;
+        token_length = 0;
+    }
+
+    tokens[idx] = NULL;
+    return tokens;
+}
+
+void free_args(char **args)
+{
+    if (args == NULL)
+        return;
+    for (size_t i = 0; args[i]; i++)
+    {
+        free(args[i]);
+    }
+    free(args);
+}
