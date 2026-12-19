@@ -2,9 +2,13 @@
 
 int run_command(char **args, char **env, char *initial_dir)
 {
+    if (args[0] == NULL)
+    {
+        return 0;
+    }
     if (strcmp(args[0], "cd") == 0)
     {
-        // return command_cd(args, initial_dir);
+        return command_cd(args, initial_dir);
     }
     else if (strcmp(args[0], "pwd") == 0)
     {
@@ -20,9 +24,9 @@ int run_command(char **args, char **env, char *initial_dir)
     }
     else if (strcmp(args[0], "which") == 0)
     {
-        // return command_which(args, env);
+        return command_which(args, env);
     }
-    else if (strcmp(args[0], "exit") == 0)
+    else if (strcmp(args[0], "exit") == 0 || strcmp(args[0], "quit") == 0)
     {
         exit(EXIT_SUCCESS);
     }
@@ -51,17 +55,7 @@ void run_shell(char **env)
         }
 
         args = input_parser(input);
-        // for (size_t i = 0; args[i] != NULL; i++)
-        // {
-        //     printf("%s\n", args[i]);
-        // }
-
-        if (!args[0])
-            return;
-        else
-        {
-            run_command(args, env, initial_dir);
-        }
+        run_command(args, env, initial_dir);
     }
     free_args(args);
 }

@@ -45,6 +45,16 @@ char **input_parser(char *input)
         }
         tokens[idx][token_length] = '\0';
         idx++;
+        if (idx >= max_size)
+        {
+            max_size += MAX_INPUT;
+            tokens = realloc(tokens, max_size * sizeof(char *)); // allocating more memory through realloc
+            if (tokens == NULL)
+            {
+                perror("malloc");
+                exit(EXIT_FAILURE);
+            }
+        }
         token_length = 0;
     }
 

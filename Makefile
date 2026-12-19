@@ -1,5 +1,5 @@
 TARGET = mini_shell
-OBJ = mini_shell.c input_parser.c builtins.c
+OBJ = mini_shell.c input_parser.c builtin_cmds.c
 CC = gcc
 
 all:
