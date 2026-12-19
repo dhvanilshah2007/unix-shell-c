@@ -16,9 +16,17 @@ char **input_parser(char *input)
 
     for (size_t i = 0; input[i] != '\0'; i++)
     {
+        while (input[i] == ' ' || input[i] == '\t' || input[i] == '\r' || input[i] == '\n' || input[i] == '\a')
+        {
+            i++;
+        }
         token = input + i;
+        if (input[i] == '\0')
+        {
+            break;
+        }
 
-        while (input[i] && input[i] != ' ')
+        while (input[i] != '\0' && input[i] != ' ' && input[i] != '\t' && input[i] != '\n' && input[i] != '\r' && input[i] != '\a')
         {
             i++;
             token_length++;
@@ -47,7 +55,9 @@ char **input_parser(char *input)
 void free_args(char **args)
 {
     if (args == NULL)
+    {
         return;
+    }
     for (size_t i = 0; args[i]; i++)
     {
         free(args[i]);
