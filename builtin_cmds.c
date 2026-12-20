@@ -92,5 +92,10 @@ int command_which(char **args, char **env)
 
 int command_help(char **args)
 {
+    printf("Welcome to dhvanil's shell!\n");
+    printf("Type program names and arguments, and hit enter.\n");
+    printf("The following commands are built in:\n");
+    printf(" cd\n which\n pwd\n echo\n help\n env\n");
+    printf("Use the man command for information on other programs: man [program]\n");
     return 0;
 }

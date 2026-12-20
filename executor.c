@@ -13,11 +13,8 @@ int executor(char **args, char **env)
     }
     else if (pid == 0)
     {
-        if (child_process(args, env))
-        {
-            perror("execve");
-            return 1;
-        }
+        child_process(args, env);
+        exit(EXIT_FAILURE);
     }
     else
     {
@@ -29,10 +26,10 @@ int executor(char **args, char **env)
         if (WIFSIGNALED(status))
         {
             printf("Process terminated by signal: %d\n", WTERMSIG(status));
-        }
-        if (WTERMSIG(status) == SIGSEGV)
-        {
-            perror("segmentation fault");
+            if (WTERMSIG(status) == SIGSEGV)
+            {
+                fprintf(stderr, "segmentation fault\n");
+            }
         }
     }
     return 0;
@@ -41,9 +38,23 @@ int executor(char **args, char **env)
 int child_process(char **args, char **env)
 {
     char *path_val = get_path(env);
+
+    if (path_val == NULL)
+    {
+        perror("get_path");
+        return 1;
+    }
+
     size_t num_paths = 0;
 
     char **paths = split_paths(path_val, &num_paths);
+
+    if (paths == NULL)
+    {
+        free(path_val);
+        perror("split_paths");
+        return 1;
+    }
 
     for (size_t i = 0; i < num_paths; i++)
     {
@@ -66,11 +77,20 @@ int child_process(char **args, char **env)
     char *cwd = NULL;
     cwd = getcwd(NULL, 0);
 
+    if (cwd == NULL)
+    {
+        perror("getcwd");
+        return 1;
+    }
+
     char full_cwd_path[MAX_PATH];
     snprintf(full_cwd_path, sizeof(full_cwd_path), "%s/%s", cwd, args[0]);
+
+    free(cwd);
     execve(full_cwd_path, args, env);
 
     perror("execve");
+    exit(EXIT_FAILURE);
 
     return 0;
 }
@@ -92,9 +112,9 @@ char **split_paths(char *path_val, size_t *num_paths)
     char **result = NULL;
     char *token;
     size_t path_val_len = strlen(path_val);
-    char path_val_copy[path_val_len];
+    char path_val_copy[path_val_len + 1];
 
-    strncpy(path_val_copy, path_val, path_val_len);
+    strncpy(path_val_copy, path_val, path_val_len + 1);
     path_val_copy[sizeof(path_val_copy) - 1] = '\0';
 
     token = strtok(path_val_copy, ":");

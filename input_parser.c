@@ -14,7 +14,8 @@ char **input_parser(char *input)
         exit(EXIT_FAILURE);
     }
 
-    for (size_t i = 0; input[i] != '\0'; i++)
+    size_t i = 0;
+    while (input[i] != '\0')
     {
         while (input[i] == ' ' || input[i] == '\t' || input[i] == '\r' || input[i] == '\n' || input[i] == '\a')
         {
