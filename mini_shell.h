@@ -2,8 +2,11 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <signal.h>
 
 #define MAX_INPUT 64
+#define MAX_PATH 1024
 
 char **input_parser(char *input);
 void free_args(char **args);
@@ -22,3 +25,6 @@ char *my_getenv(const char *name, char **env);
 
 // external command executor
 int executor(char **args, char **env);
+int child_process(char **args, char **env);
+char *get_path(char **env);
+char **split_paths(char *path_val, size_t *num_paths);

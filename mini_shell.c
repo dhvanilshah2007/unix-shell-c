@@ -36,8 +36,7 @@ int run_command(char **args, char **env, char *initial_dir)
     }
     else
     {
-        // not a builtin command;
-        return 0;
+        return executor(args, env);
     }
     return 0;
 }
@@ -66,7 +65,7 @@ void run_shell(char **env)
 
         args = input_parser(input);
         run_command(args, env, initial_dir);
-        
+
         free_args(args);
     }
 
