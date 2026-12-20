@@ -32,23 +32,20 @@ int command_echo(char **args, char **env)
     {
         if (args[idx][0] != '$')
         {
-            printf("%s ", args[idx]);
+            printf("%s", args[idx]);
         }
         else
         {
             char *env_var = args[idx] + 1;
-            size_t env_var_length = strlen(env_var);
+            char *value = my_getenv(env_var, env); // gets the value of the enviroment variable
 
-            for (size_t j = 0; env[j] != NULL; j++)
+            if (value != NULL)
             {
-                if (strncmp(env_var, env[j], env_var_length) == 0)
-                {
-                    char *value = env[j] + env_var_length + 1;
-                    printf("%s ", value);
-                    break;
-                }
+                printf("%s", value);
             }
         }
+        if (args[idx + 1] != NULL)
+            printf(" ");
         idx++;
     }
     if (check_newline)
@@ -71,7 +68,7 @@ int command_cd(char **args, char *initial_dir)
 {
     if (args[1] == NULL)
     {
-        printf("cd: expected argument: cd [dir]\n");
+        printf("cd: expected argument: cd [path]\n");
     }
     else if (args[2] != NULL)
     {
@@ -89,6 +86,11 @@ int command_cd(char **args, char *initial_dir)
 }
 
 int command_which(char **args, char **env)
+{
+    return 0;
+}
+
+int command_help(char **args)
 {
     return 0;
 }

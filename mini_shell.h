@@ -14,4 +14,11 @@ int command_cd(char **args, char *initial_dir);
 int command_pwd();
 int command_echo(char **args, char **env);
 int command_which(char **args, char **env);
+int command_help(char **args);
 int command_env(char **env);
+
+// helper functions
+char *my_getenv(const char *name, char **env);
+
+// external command executor
+int executor(char **args, char **env);

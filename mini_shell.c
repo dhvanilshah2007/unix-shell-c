@@ -26,6 +26,10 @@ int run_command(char **args, char **env, char *initial_dir)
     {
         return command_which(args, env);
     }
+    else if (strcmp(args[0], "help") == 0)
+    {
+        return command_help(args);
+    }
     else if (strcmp(args[0], "exit") == 0 || strcmp(args[0], "quit") == 0)
     {
         exit(EXIT_SUCCESS);
@@ -42,8 +46,14 @@ void run_shell(char **env)
 {
     char *input = NULL;
     size_t input_size = 0;
-    char **args;
+    char **args = NULL;
     char *initial_dir = getcwd(NULL, 0);
+
+    if (initial_dir == NULL)
+    {
+        perror("getcwd");
+        exit(EXIT_FAILURE);
+    }
 
     while (true)
     {
@@ -56,8 +66,11 @@ void run_shell(char **env)
 
         args = input_parser(input);
         run_command(args, env, initial_dir);
+        
+        free_args(args);
     }
-    free_args(args);
+
+    free(initial_dir);
 }
 
 int main(int argc, char **argv, char **env)
@@ -68,6 +81,5 @@ int main(int argc, char **argv, char **env)
     printf("Welcome to a mini shell!\n");
     run_shell(env);
 
-    free(env);
     return 0;
 }

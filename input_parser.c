@@ -68,7 +68,7 @@ void free_args(char **args)
     {
         return;
     }
-    for (size_t i = 0; args[i]; i++)
+    for (size_t i = 0; args[i] != NULL; i++)
     {
         free(args[i]);
     }
