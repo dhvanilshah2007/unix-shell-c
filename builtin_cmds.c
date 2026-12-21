@@ -166,10 +166,18 @@ int command_which(char **args, char **env)
             if (file_exist(paths[j], args[i]))
             {
                 printf("%s/%s\n", paths[j], args[i]);
+                // break;
             }
         }
         i++;
     }
+
+    free(path_val);
+    for (size_t j = 0; j < num_paths; j++)
+    {
+        free(paths[j]);
+    }
+    free(paths);
 
     return 0;
 }

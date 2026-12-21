@@ -1,6 +1,6 @@
 #include "mini_shell.h"
 
-int run_command(char **args, char **env, char **initial_dir)
+int run_command(char **args, char **env, char **initial_dir, struct io_redirect *iof)
 {
     if (args[0] == NULL)
     {
@@ -38,7 +38,7 @@ int run_command(char **args, char **env, char **initial_dir)
     }
     else
     {
-        return executor(args, env);
+        return executor(args, env, iof);
     }
     return 0;
 }
@@ -66,9 +66,19 @@ void run_shell(char **env)
 
     strcpy(initial_dir, tmp);
 
+    struct io_redirect *iof = calloc(1, sizeof(struct io_redirect));
+    if (iof == NULL)
+    {
+        perror("calloc");
+        exit(EXIT_FAILURE);
+    }
+    int safe_run = 1;
+
     while (true)
     {
-        printf("[mini_shell]> ");
+        safe_run = 1;
+
+        printf(C_AMBER "[mini_shell]" C_RESET "" C_MUTED "$ " C_RESET);
         if (getline(&input, &input_size, stdin) == -1) //-1 when EOF or ctrl+D
         {
             if (!feof(stdin))
@@ -76,12 +86,24 @@ void run_shell(char **env)
             break;
         }
 
-        args = input_parser(input);
-        run_command(args, env, &initial_dir);
+        args = input_parser(input, iof, &safe_run);
+        if (safe_run)
+            run_command(args, env, &initial_dir, iof);
+        else
+        {
+            printf("Syntax Error!\n");
+        }
+
+        free(iof->input_file);
+        free(iof->output_file);
+        memset(iof, 0, sizeof(*iof));
 
         free_args(args);
     }
 
+    printf("\n");
+
+    free(iof);
     free(initial_dir);
     free(tmp);
 }

@@ -3,15 +3,29 @@
 #include <unistd.h>
 #include <string.h>
 #include <signal.h>
+#include <stdbool.h>
+#include <fcntl.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
 
 #define MAX_INPUT 64
 #define MAX_PATH 1024
 
-char **input_parser(char *input);
+#define C_RESET "\033[0m"
+#define C_SKY "\033[1;38;5;75m"
+#define C_AMBER "\033[1;38;5;214m"
+#define C_MUTED "\033[38;5;244m"
+
+struct io_redirect
+{
+    char *input_file;
+    char *output_file;
+    int to_append;
+};
+
+char **input_parser(char *input, struct io_redirect *iof, int *safe_run);
 void free_args(char **args);
-int run_command(char **args, char **env, char **intial_dir);
+int run_command(char **args, char **env, char **intial_dir, struct io_redirect *iof);
 
 // built-in commands
 int command_cd(char **args, char **env, char **initial_dir);
@@ -26,7 +40,8 @@ char *my_getenv(const char *name, char **env);
 int file_exist(const char *path, const char *filename);
 
 // external command executor
-int executor(char **args, char **env);
-int child_process(char **args, char **env);
+int executor(char **args, char **env, struct io_redirect *iof);
+int child_process(char **args, char **env, struct io_redirect *iof);
+void open_io(struct io_redirect* iof);
 char *get_path(char **env);
 char **split_paths(char *path_val, size_t *num_paths);

@@ -1,6 +1,6 @@
 #include "mini_shell.h"
 
-int executor(char **args, char **env)
+int executor(char **args, char **env, struct io_redirect *iof)
 {
     pid_t pid;
     int status;
@@ -13,7 +13,8 @@ int executor(char **args, char **env)
     }
     else if (pid == 0)
     {
-        child_process(args, env);
+        open_io(iof);
+        child_process(args, env, iof);
         exit(EXIT_FAILURE);
     }
     else
@@ -35,8 +36,9 @@ int executor(char **args, char **env)
     return 0;
 }
 
-int child_process(char **args, char **env)
+int child_process(char **args, char **env, struct io_redirect *iof)
 {
+    (void) iof;
     if (strchr(args[0], '/') != NULL)
     {
         execve(args[0], args, env);
@@ -152,4 +154,46 @@ char **split_paths(char *path_val, size_t *num_paths)
     }
 
     return result;
+}
+
+void open_io(struct io_redirect *iof)
+{
+    if (iof->input_file != NULL)
+    {
+        int in = open(iof->input_file, O_RDONLY, 0644);
+        if (in == -1)
+        {
+            perror("open");
+            exit(EXIT_FAILURE);
+        }
+
+        if (dup2(in, STDIN_FILENO) == -1)
+        {
+            perror("dup2");
+            exit(EXIT_FAILURE);
+        }
+        close(in);
+    }
+
+    if (iof->output_file != NULL)
+    {
+        int out;
+        if (!iof->to_append)
+            out = open(iof->output_file, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        else
+            out = open(iof->output_file, O_WRONLY | O_CREAT | O_APPEND, 0644);
+
+        if (out == -1)
+        {
+            perror("open");
+            exit(EXIT_FAILURE);
+        }
+
+        if (dup2(out, STDOUT_FILENO) == -1)
+        {
+            perror("dup2");
+            exit(EXIT_FAILURE);
+        }
+        close(out);
+    }
 }
