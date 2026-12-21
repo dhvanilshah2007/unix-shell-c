@@ -1,6 +1,6 @@
 #include "mini_shell.h"
 
-int run_command(char **args, char **env, char *initial_dir)
+int run_command(char **args, char **env, char **initial_dir)
 {
     if (args[0] == NULL)
     {
@@ -8,7 +8,7 @@ int run_command(char **args, char **env, char *initial_dir)
     }
     if (strcmp(args[0], "cd") == 0)
     {
-        return command_cd(args, initial_dir);
+        return command_cd(args, env, initial_dir);
     }
     else if (strcmp(args[0], "pwd") == 0)
     {
@@ -32,6 +32,8 @@ int run_command(char **args, char **env, char *initial_dir)
     }
     else if (strcmp(args[0], "exit") == 0 || strcmp(args[0], "quit") == 0)
     {
+        free_args(args);
+        free(*initial_dir);
         exit(EXIT_SUCCESS);
     }
     else
@@ -46,30 +48,42 @@ void run_shell(char **env)
     char *input = NULL;
     size_t input_size = 0;
     char **args = NULL;
-    char *initial_dir = getcwd(NULL, 0);
 
-    if (initial_dir == NULL)
+    char *tmp = getcwd(NULL, 0);
+    if (tmp == NULL)
     {
         perror("getcwd");
         exit(EXIT_FAILURE);
     }
+
+    char *initial_dir = malloc(MAX_PATH * sizeof(char));
+    if (initial_dir == NULL)
+    {
+        perror("malloc");
+        free(tmp);
+        exit(EXIT_FAILURE);
+    }
+
+    strcpy(initial_dir, tmp);
 
     while (true)
     {
         printf("[mini_shell]> ");
         if (getline(&input, &input_size, stdin) == -1) //-1 when EOF or ctrl+D
         {
-            perror("getline");
+            if (!feof(stdin))
+                perror("getline");
             break;
         }
 
         args = input_parser(input);
-        run_command(args, env, initial_dir);
+        run_command(args, env, &initial_dir);
 
         free_args(args);
     }
 
     free(initial_dir);
+    free(tmp);
 }
 
 int main(int argc, char **argv, char **env)

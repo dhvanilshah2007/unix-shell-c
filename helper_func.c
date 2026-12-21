@@ -22,3 +22,17 @@ char *my_getenv(const char *name, char **env)
 
     return value;
 }
+
+int file_exist(const char *path, const char *filename)
+{
+    if (path == NULL || filename == NULL)
+    {
+        return 0;
+    }
+
+    char full_path[MAX_PATH];
+    snprintf(full_path, sizeof(full_path), "%s/%s", path, filename);
+
+    struct stat buffer;
+    return (stat(full_path, &buffer) == 0 && S_ISREG(buffer.st_mode));
+}

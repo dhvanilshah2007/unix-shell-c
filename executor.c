@@ -37,8 +37,14 @@ int executor(char **args, char **env)
 
 int child_process(char **args, char **env)
 {
-    char *path_val = get_path(env);
+    if (strchr(args[0], '/') != NULL)
+    {
+        execve(args[0], args, env);
+        perror("command not found");
+        exit(EXIT_FAILURE);
+    }
 
+    char *path_val = get_path(env);
     if (path_val == NULL)
     {
         perror("get_path");
@@ -89,7 +95,7 @@ int child_process(char **args, char **env)
     free(cwd);
     execve(full_cwd_path, args, env);
 
-    perror("execve");
+    perror("command not found");
     exit(EXIT_FAILURE);
 
     return 0;
@@ -109,6 +115,11 @@ char *get_path(char **env)
 
 char **split_paths(char *path_val, size_t *num_paths)
 {
+    if (path_val == NULL)
+    {
+        return NULL;
+    }
+
     char **result = NULL;
     char *token;
     size_t path_val_len = strlen(path_val);

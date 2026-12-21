@@ -1,9 +1,10 @@
 TARGET = mini_shell
-OBJ = mini_shell.c input_parser.c builtin_cmds.c helper_func.c executor.c
+OBJ = main.c input_parser.c builtin_cmds.c helper_func.c executor.c
 CC = gcc
+CFLAGS = -Wall -Wextra -Werror
 
 all:
-	$(CC) -o $(TARGET) $(OBJ)
+	$(CC) $(CFLAGS) -o $(TARGET) $(OBJ)
 
 clean:
 	rm -rf *.o
