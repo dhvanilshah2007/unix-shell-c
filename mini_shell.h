@@ -38,10 +38,10 @@ int command_env(char **env);
 // helper functions
 char *my_getenv(const char *name, char **env);
 int file_exist(const char *path, const char *filename);
+char *get_path(char **env);
+char **split_paths(char *path_val, size_t *num_paths);
 
 // external command executor
 int executor(char **args, char **env, struct io_redirect *iof);
 int child_process(char **args, char **env, struct io_redirect *iof);
-void open_io(struct io_redirect* iof);
-char *get_path(char **env);
-char **split_paths(char *path_val, size_t *num_paths);
+int open_io(struct io_redirect *iof);

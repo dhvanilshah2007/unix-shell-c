@@ -13,7 +13,6 @@ int executor(char **args, char **env, struct io_redirect *iof)
     }
     else if (pid == 0)
     {
-        open_io(iof);
         child_process(args, env, iof);
         exit(EXIT_FAILURE);
     }
@@ -38,7 +37,11 @@ int executor(char **args, char **env, struct io_redirect *iof)
 
 int child_process(char **args, char **env, struct io_redirect *iof)
 {
-    (void) iof;
+    if (open_io(iof) == -1)
+    {
+        exit(EXIT_FAILURE);
+    }
+
     if (strchr(args[0], '/') != NULL)
     {
         execve(args[0], args, env);
@@ -103,74 +106,26 @@ int child_process(char **args, char **env, struct io_redirect *iof)
     return 0;
 }
 
-char *get_path(char **env)
+int open_io(struct io_redirect *iof)
 {
-    for (size_t i = 0; env[i] != NULL; i++)
+    if (iof == NULL)
     {
-        if (strncmp(env[i], "PATH=", 5) == 0)
-        {
-            return strdup(env[i] + 5);
-        }
-    }
-    return NULL;
-}
-
-char **split_paths(char *path_val, size_t *num_paths)
-{
-    if (path_val == NULL)
-    {
-        return NULL;
+        return 0;
     }
 
-    char **result = NULL;
-    char *token;
-    size_t path_val_len = strlen(path_val);
-    char path_val_copy[path_val_len + 1];
-
-    strncpy(path_val_copy, path_val, path_val_len + 1);
-    path_val_copy[sizeof(path_val_copy) - 1] = '\0';
-
-    token = strtok(path_val_copy, ":");
-    *num_paths = 0;
-
-    while (token)
-    {
-        result = realloc(result, (*num_paths + 1) * (sizeof(char *)));
-        if (result == NULL)
-        {
-            perror("realloc");
-            return NULL;
-        }
-
-        result[*num_paths] = strdup(token);
-        if (result[*num_paths] == NULL)
-        {
-            perror("strdup");
-            return NULL;
-        }
-
-        (*num_paths)++;
-        token = strtok(NULL, ":");
-    }
-
-    return result;
-}
-
-void open_io(struct io_redirect *iof)
-{
     if (iof->input_file != NULL)
     {
         int in = open(iof->input_file, O_RDONLY, 0644);
         if (in == -1)
         {
             perror("open");
-            exit(EXIT_FAILURE);
+            return -1;
         }
 
         if (dup2(in, STDIN_FILENO) == -1)
         {
             perror("dup2");
-            exit(EXIT_FAILURE);
+            return -1;
         }
         close(in);
     }
@@ -179,21 +134,22 @@ void open_io(struct io_redirect *iof)
     {
         int out;
         if (!iof->to_append)
-            out = open(iof->output_file, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            out = open(iof->output_file, O_WRONLY | O_CREAT | O_TRUNC, 0644); // standard linux permissions
         else
             out = open(iof->output_file, O_WRONLY | O_CREAT | O_APPEND, 0644);
 
         if (out == -1)
         {
             perror("open");
-            exit(EXIT_FAILURE);
+            return -1;
         }
 
         if (dup2(out, STDOUT_FILENO) == -1)
         {
             perror("dup2");
-            exit(EXIT_FAILURE);
+            return -1;
         }
         close(out);
     }
+    return 0;
 }

@@ -8,7 +8,7 @@ A lightweight Unix-like command-line shell written in C.
 
 ### Requirements
 - A POSIX-compatible environment (Linux, macOS, or WSL on Windows)
-- `gcc` (with C23 support for `true`, or GCC 15+ / `-std=gnu23`) and `make`
+- `gcc` and `make`
 
 ### Build
 ```sh
@@ -28,8 +28,9 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
 
 ## Features
 
-- **Interactive prompt**: Displays `[mini_shell]> ` and reads input line by line with `getline()`.
-- **Whitespace tokenization**: Splits input on spaces, tabs, `\r`, `\n`, and `\a`, growing the token array dynamically in chunks of 64.
+- **Interactive prompt**: Displays a colored `[mini_shell]$ ` prompt and reads input line by line with `getline()`.
+- **Whitespace tokenization & syntax check**: Splits input on spaces, tabs, `\r`, `\n`, and `\a`, growing the token array dynamically in chunks of 64, and reports syntax errors for incomplete or consecutive redirection operators.
+- **I/O redirection**: Supports `<` (input), `>` (output overwrite/truncate), and `>>` (output append) for both built-in and external commands.
 - **Built-in commands**:
   - `cd [path]` — changes the current working directory (`cd` or `cd ~` goes to `$HOME`; `cd -` switches back to the previous directory).
   - `pwd` — prints the current working directory.
@@ -38,7 +39,7 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
   - `which <cmd...>` — searches `PATH` directories and prints matching command paths.
   - `help` — prints a summary of built-in commands.
   - `exit` / `quit` — exits the shell.
-- **External command execution**: Forks a child process (`fork`), runs direct paths containing `/` (such as `/bin/ls` or `./program`), searches directories in `PATH` with `access(..., X_OK)` and `execve`, falls back to checking the current working directory, and waits (`waitpid`) in the parent while reporting signal terminations (including `SIGSEGV`).
+- **External command execution**: Forks a child process (`fork`), applies I/O redirection (`open` + `dup2`), runs direct paths containing `/` (such as `/bin/ls` or `./program`), searches directories in `PATH` with `access(..., X_OK)` and `execve`, falls back to checking the current working directory, and waits (`waitpid`) in the parent while reporting signal terminations (including `SIGSEGV`).
 
 ---
 
@@ -48,19 +49,21 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
 mini-shell/
 ├── .gitignore        # Ignore rules for build/editor files
 ├── Makefile          # Build configuration
-├── mini_shell.h      # Constants, macros, and function declarations
+├── mini_shell.h      # Constants, structs, and function declarations
 ├── main.c            # Entry point, shell loop (REPL), and command dispatch
-├── input_parser.c    # Input tokenization and argument memory cleanup
+├── input_parser.c    # Input tokenization, redirection parsing, and memory cleanup
 ├── builtin_cmds.c    # Built-in commands (cd, pwd, echo, env, which, help)
-├── helper_func.c     # Helper functions (my_getenv, file_exist)
-├── executor.c        # Process creation, PATH lookup, and execve execution
+├── helper_func.c     # Helper functions (my_getenv, file_exist, get_path, split_paths)
+├── executor.c        # Process creation, I/O redirection (open_io), and execve execution
 └── README.md         # Project documentation
 ```
 
 ---
 
-## Future Improvements
+## Future Goals
 
+- Add pipes (`|`) for chaining multiple commands.
 - Add quote handling (`'...'`, `"..."`), escaping, and global `$VAR` expansion across all commands.
-- Add pipes (`|`), I/O redirection (`<`, `>`, `>>`), and custom signal handling.
+- Add unspaced redirection parsing (such as `cat<in.txt` or `ls>out.txt`).
+- Add custom signal handling (e.g., `Ctrl+C` interrupting child processes without closing the shell).
 - Add `export` and `unset` built-ins for modifying environment variables.

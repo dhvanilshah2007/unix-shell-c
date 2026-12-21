@@ -65,6 +65,7 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
             else
             {
                 get_o = 1;
+                iof->to_append = 0;
             }
             free(tokens[idx]);
             continue;
@@ -102,6 +103,7 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
         }
         else if (get_o)
         {
+            free(iof->output_file);
             iof->output_file = strdup(tokens[idx]);
             get_o = 0;
             free(tokens[idx]);
@@ -109,6 +111,7 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
         }
         else if (get_i)
         {
+            free(iof->input_file);
             iof->input_file = strdup(tokens[idx]);
             get_i = 0;
             free(tokens[idx]);

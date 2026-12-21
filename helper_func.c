@@ -36,3 +36,56 @@ int file_exist(const char *path, const char *filename)
     struct stat buffer;
     return (stat(full_path, &buffer) == 0 && S_ISREG(buffer.st_mode));
 }
+
+char *get_path(char **env)
+{
+    for (size_t i = 0; env[i] != NULL; i++)
+    {
+        if (strncmp(env[i], "PATH=", 5) == 0)
+        {
+            return strdup(env[i] + 5);
+        }
+    }
+    return NULL;
+}
+
+char **split_paths(char *path_val, size_t *num_paths)
+{
+    if (path_val == NULL)
+    {
+        return NULL;
+    }
+
+    char **result = NULL;
+    char *token;
+    size_t path_val_len = strlen(path_val);
+    char path_val_copy[path_val_len + 1];
+
+    strncpy(path_val_copy, path_val, path_val_len + 1);
+    path_val_copy[sizeof(path_val_copy) - 1] = '\0';
+
+    token = strtok(path_val_copy, ":");
+    *num_paths = 0;
+
+    while (token)
+    {
+        result = realloc(result, (*num_paths + 1) * (sizeof(char *)));
+        if (result == NULL)
+        {
+            perror("realloc");
+            return NULL;
+        }
+
+        result[*num_paths] = strdup(token);
+        if (result[*num_paths] == NULL)
+        {
+            perror("strdup");
+            return NULL;
+        }
+
+        (*num_paths)++;
+        token = strtok(NULL, ":");
+    }
+
+    return result;
+}

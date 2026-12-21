@@ -4,43 +4,106 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
 {
     if (args[0] == NULL)
     {
+        int saved_in = -1;
+        int saved_out = -1;
+        int has_redirect = (iof != NULL && (iof->input_file != NULL || iof->output_file != NULL));
+
+        if (has_redirect)
+        {
+            fflush(stdout);
+            saved_in = dup(STDIN_FILENO);
+            saved_out = dup(STDOUT_FILENO);
+
+            if (saved_in == -1 || saved_out == -1 || open_io(iof) == -1)
+            {
+                if (saved_in != -1)
+                {
+                    dup2(saved_in, STDIN_FILENO);
+                    close(saved_in);
+                }
+                if (saved_out != -1)
+                {
+                    dup2(saved_out, STDOUT_FILENO);
+                    close(saved_out);
+                }
+                return 1;
+            }
+            fflush(stdout);
+            dup2(saved_in, STDIN_FILENO);
+            dup2(saved_out, STDOUT_FILENO);
+            close(saved_in);
+            close(saved_out);
+        }
         return 0;
     }
-    if (strcmp(args[0], "cd") == 0)
+
+    if (strcmp(args[0], "exit") == 0 || strcmp(args[0], "quit") == 0)
     {
-        return command_cd(args, env, initial_dir);
+        return -1;
     }
-    else if (strcmp(args[0], "pwd") == 0)
-    {
-        return command_pwd();
-    }
-    else if (strcmp(args[0], "env") == 0)
-    {
-        return command_env(env);
-    }
-    else if (strcmp(args[0], "echo") == 0)
-    {
-        return command_echo(args, env);
-    }
-    else if (strcmp(args[0], "which") == 0)
-    {
-        return command_which(args, env);
-    }
-    else if (strcmp(args[0], "help") == 0)
-    {
-        return command_help(args);
-    }
-    else if (strcmp(args[0], "exit") == 0 || strcmp(args[0], "quit") == 0)
-    {
-        free_args(args);
-        free(*initial_dir);
-        exit(EXIT_SUCCESS);
-    }
-    else
+
+    int is_builtin = (strcmp(args[0], "cd") == 0 ||
+                      strcmp(args[0], "pwd") == 0 ||
+                      strcmp(args[0], "env") == 0 ||
+                      strcmp(args[0], "echo") == 0 ||
+                      strcmp(args[0], "which") == 0 ||
+                      strcmp(args[0], "help") == 0);
+
+    if (!is_builtin)
     {
         return executor(args, env, iof);
     }
-    return 0;
+
+    int saved_in = -1;
+    int saved_out = -1;
+    int has_redirect = (iof != NULL && (iof->input_file != NULL || iof->output_file != NULL));
+
+    if (has_redirect)
+    {
+        fflush(stdout);
+        saved_in = dup(STDIN_FILENO);
+        saved_out = dup(STDOUT_FILENO);
+
+        if (saved_in == -1 || saved_out == -1 || open_io(iof) == -1)
+        {
+            if (saved_in != -1)
+            {
+                dup2(saved_in, STDIN_FILENO);
+                close(saved_in);
+            }
+            if (saved_out != -1)
+            {
+                dup2(saved_out, STDOUT_FILENO);
+                close(saved_out);
+            }
+            return 1;
+        }
+    }
+
+    int status = 0;
+    if (strcmp(args[0], "cd") == 0)
+        status = command_cd(args, env, initial_dir);
+    else if (strcmp(args[0], "pwd") == 0)
+        status = command_pwd();
+    else if (strcmp(args[0], "env") == 0)
+        status = command_env(env);
+    else if (strcmp(args[0], "echo") == 0)
+        status = command_echo(args, env);
+    else if (strcmp(args[0], "which") == 0)
+        status = command_which(args, env);
+    else if (strcmp(args[0], "help") == 0)
+        status = command_help(args);
+
+    if (has_redirect)
+    {
+        fflush(stdout);
+        dup2(saved_in, STDIN_FILENO);
+        dup2(saved_out, STDOUT_FILENO);
+        close(saved_in);
+        close(saved_out);
+    }
+
+    return status;
 }
 
 void run_shell(char **env)
@@ -88,7 +151,12 @@ void run_shell(char **env)
 
         args = input_parser(input, iof, &safe_run);
         if (safe_run)
-            run_command(args, env, &initial_dir, iof);
+        {
+            if (run_command(args, env, &initial_dir, iof) == -1)
+            {
+                break;
+            }
+        }
         else
         {
             printf("Syntax Error!\n");
