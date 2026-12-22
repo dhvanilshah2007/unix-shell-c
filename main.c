@@ -56,9 +56,9 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
 
     int saved_in = -1;
     int saved_out = -1;
-    int has_redirect = (iof != NULL && (iof->input_file != NULL || iof->output_file != NULL));
+    int to_redirect = (iof != NULL && (iof->input_file != NULL || iof->output_file != NULL));
 
-    if (has_redirect)
+    if (to_redirect)
     {
         fflush(stdout);
         saved_in = dup(STDIN_FILENO);
@@ -81,6 +81,7 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
     }
 
     int status = 0;
+
     if (strcmp(args[0], "cd") == 0)
         status = command_cd(args, env, initial_dir);
     else if (strcmp(args[0], "pwd") == 0)
@@ -94,7 +95,7 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
     else if (strcmp(args[0], "help") == 0)
         status = command_help(args);
 
-    if (has_redirect)
+    if (to_redirect)
     {
         fflush(stdout);
         dup2(saved_in, STDIN_FILENO);
@@ -141,7 +142,7 @@ void run_shell(char **env)
     {
         safe_run = 1;
 
-        printf(C_AMBER "[mini_shell]" C_RESET "" C_MUTED "$ " C_RESET);
+        printf(C_MAGENTA "[mini_shell]" C_RESET "" C_MUTED "$ " C_RESET);
         if (getline(&input, &input_size, stdin) == -1) //-1 when EOF or ctrl+D
         {
             if (!feof(stdin))

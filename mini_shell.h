@@ -13,6 +13,7 @@
 
 #define C_RESET "\033[0m"
 #define C_SKY "\033[1;38;5;75m"
+#define C_MAGENTA "\033[1;95m"
 #define C_AMBER "\033[1;38;5;214m"
 #define C_MUTED "\033[38;5;244m"
 
@@ -23,8 +24,19 @@ struct io_redirect
     int to_append;
 };
 
+enum redir_state
+{
+    REDIR_NONE = 0,
+    REDIR_IN = 1,
+    REDIR_OUT_TRUNC = 2,
+    REDIR_OUT_APPEND = 3
+};
+
 char **input_parser(char *input, struct io_redirect *iof, int *safe_run);
 void free_args(char **args);
+char *next_token(char *input, size_t *i);
+int is_delim(const char* s, char c);
+
 int run_command(char **args, char **env, char **intial_dir, struct io_redirect *iof);
 
 // built-in commands
