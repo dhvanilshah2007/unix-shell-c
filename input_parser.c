@@ -55,13 +55,13 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
             {
                 free(iof->input_file);
                 iof->input_file = token;
-                token=NULL;
+                token = NULL;
             }
             else
             {
                 free(iof->output_file);
                 iof->output_file = token;
-                token=NULL;
+                token = NULL;
             }
             pending = REDIR_NONE;
         }
@@ -112,13 +112,32 @@ char *next_token(char *input, size_t *i)
     {
         return NULL;
     }
-
     size_t token_length = 0;
     char *tmp = input + (*i);
-    while (input[*i] != '\0' && !is_delim(" \t\r\n\a", input[*i]))
+
+    if (input[*i] == '<')
+    {
+        token_length = 1;
+        (*i)++;
+    }
+    else if (input[*i] == '>')
     {
         (*i)++;
-        token_length++;
+        if (input[(*i)] == '>')
+        {
+            token_length = 2;
+            (*i)++;
+        }
+        else
+            token_length = 1;
+    }
+    else
+    {
+        while (input[*i] != '\0' && !is_delim(" \t\r\n\a<>", input[*i]))
+        {
+            (*i)++;
+            token_length++;
+        }
     }
 
     char *token = malloc((token_length + 1) * sizeof(char));

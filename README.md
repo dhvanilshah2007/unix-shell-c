@@ -64,6 +64,5 @@ mini-shell/
 
 - Add pipes (`|`) for chaining multiple commands.
 - Add quote handling (`'...'`, `"..."`), escaping, and global `$VAR` expansion across all commands.
-- Add unspaced redirection parsing (such as `cat<in.txt` or `ls>out.txt`).
 - Add custom signal handling (e.g., `Ctrl+C` interrupting child processes without closing the shell).
 - Add `export` and `unset` built-ins for modifying environment variables.

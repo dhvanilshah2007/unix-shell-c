@@ -19,9 +19,9 @@
 
 struct io_redirect
 {
+    int to_append;
     char *input_file;
     char *output_file;
-    int to_append;
 };
 
 enum redir_state
@@ -32,6 +32,7 @@ enum redir_state
     REDIR_OUT_APPEND = 3
 };
 
+// input parsing
 char **input_parser(char *input, struct io_redirect *iof, int *safe_run);
 void free_args(char **args);
 char *next_token(char *input, size_t *i);
