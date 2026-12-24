@@ -42,7 +42,9 @@ int is_delim(const char *s, char c);
 
 int run_command(struct command *cmd, char **env, char **initial_dir, size_t num_cmds);
 
+//pipelines
 int pipeline_executor(struct command *cmd, char **env, size_t num_cmds);
+int run_pipeline_builtin(struct command *cmd, char **env, size_t idx);
 
 // built-in commands
 int command_cd(char **args, char **env, char **initial_dir);
@@ -57,6 +59,7 @@ char *my_getenv(const char *name, char **env);
 int file_exist(const char *path, const char *filename);
 char *get_path(char **env);
 char **split_paths(char *path_val, size_t *num_paths);
+int is_builtin_cmd(const char *name);
 
 // external command executor
 int executor(struct command *cmd, char **env, size_t cmd_idx);

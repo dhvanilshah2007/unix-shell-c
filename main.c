@@ -53,14 +53,9 @@ int run_command(struct command *cmd, char **env, char **initial_dir, size_t num_
         return -1;
     }
 
-    int is_builtin = (strcmp(args[0], "cd") == 0 ||
-                      strcmp(args[0], "pwd") == 0 ||
-                      strcmp(args[0], "env") == 0 ||
-                      strcmp(args[0], "echo") == 0 ||
-                      strcmp(args[0], "which") == 0 ||
-                      strcmp(args[0], "help") == 0);
+    int builtin = is_builtin_cmd(args[0]);
 
-    if (!is_builtin)
+    if (!builtin)
     {
         return executor(cmd, env, cmd_idx);
     }

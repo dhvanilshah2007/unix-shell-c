@@ -89,3 +89,15 @@ char **split_paths(char *path_val, size_t *num_paths)
 
     return result;
 }
+
+int is_builtin_cmd(const char *name)
+{
+    return (strcmp(name, "cd") == 0 ||
+            strcmp(name, "pwd") == 0 ||
+            strcmp(name, "env") == 0 ||
+            strcmp(name, "echo") == 0 ||
+            strcmp(name, "which") == 0 ||
+            strcmp(name, "help") == 0 ||
+            strcmp(name, "exit") == 0 ||
+            strcmp(name, "quit") == 0);
+}
