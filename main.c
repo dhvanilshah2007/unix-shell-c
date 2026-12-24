@@ -1,12 +1,23 @@
 #include "mini_shell.h"
 
-int run_command(char **args, char **env, char **initial_dir, struct io_redirect *iof)
+int run_command(struct command *cmd, char **env, char **initial_dir, size_t num_cmds)
 {
+    if (num_cmds > 1)
+    {
+        return pipeline_executor(cmd, env, num_cmds);
+    }
+
+    size_t cmd_idx = 0;
+    char** args = cmd[cmd_idx].args;
+    char* in_file = cmd[cmd_idx].in_file;
+    char* out_file = cmd[cmd_idx].out_file;
+    int to_append = cmd[cmd_idx].to_append;
+
     if (args[0] == NULL)
     {
         int saved_in = -1;
         int saved_out = -1;
-        int has_redirect = (iof != NULL && (iof->input_file != NULL || iof->output_file != NULL));
+        int has_redirect = (in_file != NULL || out_file != NULL);
 
         if (has_redirect)
         {
@@ -14,7 +25,7 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
             saved_in = dup(STDIN_FILENO);
             saved_out = dup(STDOUT_FILENO);
 
-            if (saved_in == -1 || saved_out == -1 || open_io(iof) == -1)
+            if (saved_in == -1 || saved_out == -1 || open_io(in_file, out_file, to_append) == -1)
             {
                 if (saved_in != -1)
                 {
@@ -51,12 +62,12 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
 
     if (!is_builtin)
     {
-        return executor(args, env, iof);
+        return executor(cmd, env, cmd_idx);
     }
 
     int saved_in = -1;
     int saved_out = -1;
-    int to_redirect = (iof != NULL && (iof->input_file != NULL || iof->output_file != NULL));
+    int to_redirect = (in_file != NULL || out_file != NULL);
 
     if (to_redirect)
     {
@@ -64,7 +75,7 @@ int run_command(char **args, char **env, char **initial_dir, struct io_redirect 
         saved_in = dup(STDIN_FILENO);
         saved_out = dup(STDOUT_FILENO);
 
-        if (saved_in == -1 || saved_out == -1 || open_io(iof) == -1)
+        if (saved_in == -1 || saved_out == -1 || open_io(in_file, out_file, to_append) == -1)
         {
             if (saved_in != -1)
             {
@@ -111,7 +122,7 @@ void run_shell(char **env)
 {
     char *input = NULL;
     size_t input_size = 0;
-    char **args = NULL;
+    struct command *cmd = NULL;
 
     char *tmp = getcwd(NULL, 0);
     if (tmp == NULL)
@@ -130,17 +141,13 @@ void run_shell(char **env)
 
     strcpy(initial_dir, tmp);
 
-    struct io_redirect *iof = calloc(1, sizeof(struct io_redirect));
-    if (iof == NULL)
-    {
-        perror("calloc");
-        exit(EXIT_FAILURE);
-    }
     int safe_run = 1;
+    size_t num_cmds = 0;
 
     while (true)
     {
         safe_run = 1;
+        num_cmds = 0;
 
         printf(C_MAGENTA "[mini_shell]" C_RESET "" C_MUTED "$ " C_RESET);
         if (getline(&input, &input_size, stdin) == -1) //-1 when EOF or ctrl+D
@@ -150,11 +157,12 @@ void run_shell(char **env)
             break;
         }
 
-        args = input_parser(input, iof, &safe_run);
+        cmd = input_parser(input, &num_cmds, &safe_run);
         if (safe_run)
         {
-            if (run_command(args, env, &initial_dir, iof) == -1)
+            if (run_command(cmd, env, &initial_dir, num_cmds) == -1)
             {
+                free_cmds(cmd, num_cmds);
                 break;
             }
         }
@@ -163,16 +171,11 @@ void run_shell(char **env)
             printf("Syntax Error!\n");
         }
 
-        free(iof->input_file);
-        free(iof->output_file);
-        memset(iof, 0, sizeof(*iof));
-
-        free_args(args);
+        free_cmds(cmd, num_cmds);
     }
 
     printf("\n");
 
-    free(iof);
     free(initial_dir);
     free(tmp);
 }

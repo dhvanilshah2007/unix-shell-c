@@ -1,6 +1,6 @@
 #include "mini_shell.h"
 
-int executor(char **args, char **env, struct io_redirect *iof)
+int executor(struct command* cmd, char **env, size_t cmd_idx)
 {
     pid_t pid;
     int status;
@@ -13,7 +13,7 @@ int executor(char **args, char **env, struct io_redirect *iof)
     }
     else if (pid == 0)
     {
-        child_process(args, env, iof);
+        child_process(cmd, env, cmd_idx);
         exit(EXIT_FAILURE);
     }
     else
@@ -35,16 +35,16 @@ int executor(char **args, char **env, struct io_redirect *iof)
     return 0;
 }
 
-int child_process(char **args, char **env, struct io_redirect *iof)
+int child_process(struct command* cmd, char** env, size_t cmd_idx)
 {
-    if (open_io(iof) == -1)
+    if (open_io(cmd[cmd_idx].in_file, cmd[cmd_idx].out_file, cmd[cmd_idx].to_append) == -1)
     {
         exit(EXIT_FAILURE);
     }
 
-    if (strchr(args[0], '/') != NULL)
+    if (strchr(cmd[cmd_idx].args[0], '/') != NULL)
     {
-        execve(args[0], args, env);
+        execve(cmd[cmd_idx].args[0], cmd[cmd_idx].args, env);
         perror("command not found");
         exit(EXIT_FAILURE);
     }
@@ -70,11 +70,11 @@ int child_process(char **args, char **env, struct io_redirect *iof)
     for (size_t i = 0; i < num_paths; i++)
     {
         char full_path[MAX_PATH];
-        snprintf(full_path, sizeof(full_path), "%s/%s", paths[i], args[0]);
+        snprintf(full_path, sizeof(full_path), "%s/%s", paths[i], cmd[cmd_idx].args[0]);
 
         if (access(full_path, X_OK) == 0)
         {
-            execve(full_path, args, env);
+            execve(full_path, cmd[cmd_idx].args, env);
         }
     }
 
@@ -95,10 +95,10 @@ int child_process(char **args, char **env, struct io_redirect *iof)
     }
 
     char full_cwd_path[MAX_PATH];
-    snprintf(full_cwd_path, sizeof(full_cwd_path), "%s/%s", cwd, args[0]);
+    snprintf(full_cwd_path, sizeof(full_cwd_path), "%s/%s", cwd, cmd[cmd_idx].args[0]);
 
     free(cwd);
-    execve(full_cwd_path, args, env);
+    execve(full_cwd_path, cmd[cmd_idx].args, env);
 
     perror("command not found");
     exit(EXIT_FAILURE);
@@ -106,16 +106,11 @@ int child_process(char **args, char **env, struct io_redirect *iof)
     return 0;
 }
 
-int open_io(struct io_redirect *iof)
+int open_io(char* in_file, char* out_file, int to_append)
 {
-    if (iof == NULL)
+    if (in_file != NULL)
     {
-        return 0;
-    }
-
-    if (iof->input_file != NULL)
-    {
-        int in = open(iof->input_file, O_RDONLY, 0644);
+        int in = open(in_file, O_RDONLY, 0644);
         if (in == -1)
         {
             perror("open");
@@ -130,13 +125,13 @@ int open_io(struct io_redirect *iof)
         close(in);
     }
 
-    if (iof->output_file != NULL)
+    if (out_file != NULL)
     {
         int out;
-        if (!iof->to_append)
-            out = open(iof->output_file, O_WRONLY | O_CREAT | O_TRUNC, 0644); // standard linux permissions
+        if (!to_append)
+            out = open(out_file, O_WRONLY | O_CREAT | O_TRUNC, 0644); // standard linux permissions
         else
-            out = open(iof->output_file, O_WRONLY | O_CREAT | O_APPEND, 0644);
+            out = open(out_file, O_WRONLY | O_CREAT | O_APPEND, 0644);
 
         if (out == -1)
         {

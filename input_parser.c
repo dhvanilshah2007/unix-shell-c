@@ -1,18 +1,26 @@
 #include "mini_shell.h"
 
-char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
+struct command *input_parser(char *input, size_t *num_cmds, int *safe_run)
 {
+    size_t cap = MAX_CMDS;
+    struct command *cmd = calloc(cap, sizeof(struct command));
+    if (cmd == NULL)
+    {
+        perror("calloc");
+        exit(EXIT_FAILURE);
+    }
+
+    size_t cmd_idx = 0;
     size_t max_size = MAX_INPUT;
-    char **tokens = malloc(max_size * sizeof(char *));
 
-    size_t idx = 0;
-
-    if (tokens == NULL)
+    cmd[cmd_idx].args = malloc(max_size * sizeof(char *));
+    if (cmd[cmd_idx].args == NULL)
     {
         perror("malloc");
         exit(EXIT_FAILURE);
     }
 
+    size_t idx = 0;
     enum redir_state pending = REDIR_NONE;
 
     size_t i = 0;
@@ -25,8 +33,49 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
             break;
         }
 
+        if (strcmp(token, "|") == 0)
+        {
+            if (pending != REDIR_NONE || (idx == 0 && cmd[cmd_idx].in_file == NULL && cmd[cmd_idx].out_file == NULL))
+            {
+                *safe_run = 0;
+                free(token);
+                break;
+            }
+
+            cmd[cmd_idx].args[idx] = NULL;
+            cmd_idx++;
+            pending = REDIR_NONE;
+
+            if (cmd_idx >= cap)
+            {
+                size_t old_cap = cap;
+                cap += MAX_CMDS;
+
+                struct command *tmp = realloc(cmd, cap * sizeof(struct command));
+                if (tmp == NULL)
+                {
+                    perror("realloc");
+                    exit(EXIT_FAILURE);
+                }
+
+                cmd = tmp;
+
+                // realloc does not NULL/0 the new memory, so using memset
+                memset(&cmd[old_cap], 0, (cap - old_cap) * sizeof(struct command));
+            }
+
+            idx = 0;
+            max_size = MAX_INPUT;
+
+            cmd[cmd_idx].args = malloc(max_size * sizeof(char *));
+            if (cmd[cmd_idx].args == NULL)
+            {
+                perror("malloc");
+                exit(EXIT_FAILURE);
+            }
+        }
         // io redirection
-        if (strcmp(token, "<") == 0 || strcmp(token, ">") == 0 || strcmp(token, ">>") == 0)
+        else if (strcmp(token, "<") == 0 || strcmp(token, ">") == 0 || strcmp(token, ">>") == 0)
         {
             if (pending != REDIR_NONE)
             {
@@ -41,33 +90,33 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
             else if (strcmp(token, ">") == 0)
             {
                 pending = REDIR_OUT_TRUNC;
-                iof->to_append = 0;
+                cmd[cmd_idx].to_append = 0;
             }
             else
             {
                 pending = REDIR_OUT_APPEND;
-                iof->to_append = 1;
+                cmd[cmd_idx].to_append = 1;
             }
         }
         else if (pending != REDIR_NONE)
         {
             if (pending == REDIR_IN)
             {
-                free(iof->input_file);
-                iof->input_file = token;
+                free(cmd[cmd_idx].in_file);
+                cmd[cmd_idx].in_file = token;
                 token = NULL;
             }
             else
             {
-                free(iof->output_file);
-                iof->output_file = token;
+                free(cmd[cmd_idx].out_file);
+                cmd[cmd_idx].out_file = token;
                 token = NULL;
             }
             pending = REDIR_NONE;
         }
         else
         {
-            tokens[idx] = token;
+            cmd[cmd_idx].args[idx] = token;
             token = NULL;
             idx++;
 
@@ -75,8 +124,8 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
             if (idx >= max_size)
             {
                 max_size += MAX_INPUT;
-                tokens = realloc(tokens, max_size * sizeof(char *));
-                if (tokens == NULL)
+                cmd[cmd_idx].args = realloc(cmd[cmd_idx].args, max_size * sizeof(char *));
+                if (cmd[cmd_idx].args == NULL)
                 {
                     perror("malloc");
                     exit(EXIT_FAILURE);
@@ -87,13 +136,15 @@ char **input_parser(char *input, struct io_redirect *iof, int *safe_run)
         free(token);
     }
 
-    if (pending != REDIR_NONE)
+    if (pending != REDIR_NONE || (cmd_idx > 0 && idx == 0 && cmd[cmd_idx].in_file == NULL && cmd[cmd_idx].out_file == NULL))
     {
         *safe_run = 0;
     }
 
-    tokens[idx] = NULL;
-    return tokens;
+    cmd[cmd_idx].args[idx] = NULL;
+    *num_cmds = cmd_idx + 1;
+
+    return cmd;
 }
 
 int is_delim(const char *s, char c)
@@ -115,7 +166,12 @@ char *next_token(char *input, size_t *i)
     size_t token_length = 0;
     char *tmp = input + (*i);
 
-    if (input[*i] == '<')
+    if (input[*i] == '|')
+    {
+        token_length = 1;
+        (*i)++;
+    }
+    else if (input[*i] == '<')
     {
         token_length = 1;
         (*i)++;
@@ -133,7 +189,7 @@ char *next_token(char *input, size_t *i)
     }
     else
     {
-        while (input[*i] != '\0' && !is_delim(" \t\r\n\a<>", input[*i]))
+        while (input[*i] != '\0' && !is_delim(" |\t\r\n\a><", input[*i]))
         {
             (*i)++;
             token_length++;
@@ -156,15 +212,21 @@ char *next_token(char *input, size_t *i)
     return token;
 }
 
-void free_args(char **args)
+void free_cmds(struct command *cmd, size_t num_cmds)
 {
-    if (args == NULL)
+    if (cmd == NULL)
     {
         return;
     }
-    for (size_t i = 0; args[i] != NULL; i++)
+    for (size_t i = 0; i < num_cmds; i++)
     {
-        free(args[i]);
+        for (size_t j = 0; cmd[i].args[j] != NULL; j++)
+        {
+            free(cmd[i].args[j]);
+        }
+        free(cmd[i].args);
+        free(cmd[i].in_file);
+        free(cmd[i].out_file);
     }
-    free(args);
+    free(cmd);
 }

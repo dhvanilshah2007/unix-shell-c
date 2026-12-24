@@ -10,6 +10,7 @@
 
 #define MAX_INPUT 64
 #define MAX_PATH 1024
+#define MAX_CMDS 4
 
 #define C_RESET "\033[0m"
 #define C_SKY "\033[1;38;5;75m"
@@ -17,11 +18,12 @@
 #define C_AMBER "\033[1;38;5;214m"
 #define C_MUTED "\033[38;5;244m"
 
-struct io_redirect
+struct command
 {
+    char **args;
+    char *in_file;
+    char *out_file;
     int to_append;
-    char *input_file;
-    char *output_file;
 };
 
 enum redir_state
@@ -33,12 +35,14 @@ enum redir_state
 };
 
 // input parsing
-char **input_parser(char *input, struct io_redirect *iof, int *safe_run);
-void free_args(char **args);
+struct command *input_parser(char *input, size_t *num_cmds, int *safe_run);
+void free_cmds(struct command *cmd, size_t num_cmds);
 char *next_token(char *input, size_t *i);
-int is_delim(const char* s, char c);
+int is_delim(const char *s, char c);
 
-int run_command(char **args, char **env, char **intial_dir, struct io_redirect *iof);
+int run_command(struct command *cmd, char **env, char **initial_dir, size_t num_cmds);
+
+int pipeline_executor(struct command *cmd, char **env, size_t num_cmds);
 
 // built-in commands
 int command_cd(char **args, char **env, char **initial_dir);
@@ -55,6 +59,6 @@ char *get_path(char **env);
 char **split_paths(char *path_val, size_t *num_paths);
 
 // external command executor
-int executor(char **args, char **env, struct io_redirect *iof);
-int child_process(char **args, char **env, struct io_redirect *iof);
-int open_io(struct io_redirect *iof);
+int executor(struct command *cmd, char **env, size_t cmd_idx);
+int child_process(struct command *cmd, char **env, size_t cmd_idx);
+int open_io(char *in_file, char *out_file, int to_append);
