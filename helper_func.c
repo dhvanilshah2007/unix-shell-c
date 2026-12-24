@@ -34,7 +34,7 @@ int file_exist(const char *path, const char *filename)
     snprintf(full_path, sizeof(full_path), "%s/%s", path, filename);
 
     struct stat buffer;
-    return (stat(full_path, &buffer) == 0 && S_ISREG(buffer.st_mode));
+    return (stat(full_path, &buffer) == 0 && S_ISREG(buffer.st_mode) && access(full_path, X_OK) == 0);
 }
 
 char *get_path(char **env)

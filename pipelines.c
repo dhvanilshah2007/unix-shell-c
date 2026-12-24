@@ -160,7 +160,8 @@ int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
             ret = 1;
             continue;
         }
-        if (WIFSIGNALED(status))
+
+        if (WIFSIGNALED(status) && WTERMSIG(status) != SIGPIPE)
         {
             printf("Process terminated by signal: %d\n", WTERMSIG(status));
             if (WTERMSIG(status) == SIGSEGV)
