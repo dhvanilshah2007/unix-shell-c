@@ -8,9 +8,9 @@ int run_command(struct command *cmd, char **env, char **initial_dir, size_t num_
     }
 
     size_t cmd_idx = 0;
-    char** args = cmd[cmd_idx].args;
-    char* in_file = cmd[cmd_idx].in_file;
-    char* out_file = cmd[cmd_idx].out_file;
+    char **args = cmd[cmd_idx].args;
+    char *in_file = cmd[cmd_idx].in_file;
+    char *out_file = cmd[cmd_idx].out_file;
     int to_append = cmd[cmd_idx].to_append;
 
     if (args[0] == NULL)
@@ -147,6 +147,12 @@ void run_shell(char **env)
         printf(C_MAGENTA "[mini_shell]" C_RESET "" C_MUTED "$ " C_RESET);
         if (getline(&input, &input_size, stdin) == -1) //-1 when EOF or ctrl+D
         {
+            if (errno == EINTR)
+            {
+                clearerr(stdin);
+                printf("\n");
+                continue;
+            }
             if (!feof(stdin))
                 perror("getline");
             break;
@@ -181,6 +187,8 @@ int main(int argc, char **argv, char **env)
     (void)argv;
 
     printf("Welcome to a mini shell!\n");
+
+    setup_shell_signals();
     run_shell(env);
 
     return 0;

@@ -5,6 +5,7 @@
 #include <signal.h>
 #include <stdbool.h>
 #include <fcntl.h>
+#include <errno.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
 
@@ -40,6 +41,7 @@ void free_cmds(struct command *cmd, size_t num_cmds);
 char *next_token(char *input, size_t *i);
 int is_delim(const char *s, char c);
 
+// main command runner in shell loop
 int run_command(struct command *cmd, char **env, char **initial_dir, size_t num_cmds);
 
 //pipelines
@@ -65,3 +67,7 @@ int is_builtin_cmd(const char *name);
 int executor(struct command *cmd, char **env, size_t cmd_idx);
 int child_process(struct command *cmd, char **env, size_t cmd_idx);
 int open_io(char *in_file, char *out_file, int to_append);
+
+//signal handling
+void setup_shell_signals(void);
+void reset_child_signals(void);

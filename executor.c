@@ -1,6 +1,6 @@
 #include "mini_shell.h"
 
-int executor(struct command* cmd, char **env, size_t cmd_idx)
+int executor(struct command *cmd, char **env, size_t cmd_idx)
 {
     pid_t pid;
     int status;
@@ -13,13 +13,18 @@ int executor(struct command* cmd, char **env, size_t cmd_idx)
     }
     else if (pid == 0)
     {
+        reset_child_signals();
         child_process(cmd, env, cmd_idx);
         exit(EXIT_FAILURE);
     }
     else
     {
-        if (waitpid(pid, &status, 0) == -1)
+        while (waitpid(pid, &status, 0) == -1)
         {
+            if (errno == EINTR)
+            {
+                continue;
+            }
             perror("waitpid");
             return 1;
         }
@@ -35,7 +40,7 @@ int executor(struct command* cmd, char **env, size_t cmd_idx)
     return 0;
 }
 
-int child_process(struct command* cmd, char** env, size_t cmd_idx)
+int child_process(struct command *cmd, char **env, size_t cmd_idx)
 {
     if (open_io(cmd[cmd_idx].in_file, cmd[cmd_idx].out_file, cmd[cmd_idx].to_append) == -1)
     {
@@ -106,7 +111,7 @@ int child_process(struct command* cmd, char** env, size_t cmd_idx)
     return 0;
 }
 
-int open_io(char* in_file, char* out_file, int to_append)
+int open_io(char *in_file, char *out_file, int to_append)
 {
     if (in_file != NULL)
     {

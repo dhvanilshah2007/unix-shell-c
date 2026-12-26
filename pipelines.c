@@ -90,6 +90,7 @@ int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
         }
         else if (pids[i] == 0)
         {
+            reset_child_signals();
             if (prev_read_fd != -1)
             {
                 if (dup2(prev_read_fd, STDIN_FILENO) == -1)
@@ -154,8 +155,12 @@ int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
     for (size_t i = 0; i < num_cmds; i++)
     {
         int status;
-        if (waitpid(pids[i], &status, 0) == -1)
+        while (waitpid(pids[i], &status, 0) == -1)
         {
+            if (errno == EINTR)
+            {
+                continue;
+            }
             perror("waitpid");
             ret = 1;
             continue;
