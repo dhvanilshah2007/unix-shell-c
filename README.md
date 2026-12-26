@@ -1,4 +1,4 @@
-# mini-shell
+# unix-shell-c
 
 A lightweight Unix-like command-line shell written in C.
 
@@ -32,6 +32,7 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
 - **Tokenization & syntax checking**: Splits input on whitespace (` `, `\t`, `\r`, `\n`, `\a`) and operators (`|`, `<`, `>`, `>>`)—including unspaced forms like `cat<in.txt` or `ls|wc`—growing command and argument arrays dynamically and reporting syntax errors for incomplete or misplaced pipe and redirection operators.
 - **Pipelines (`|`)**: Chains multiple commands concurrently using rolling pipes, supporting both built-in and external commands in pipeline stages.
 - **I/O redirection**: Supports `<` (input), `>` (output overwrite/truncate), and `>>` (output append) for built-in commands, external commands, redirection-only lines, and individual pipeline stages.
+- **Signal handling**: Catches `SIGINT` (`Ctrl+C`) to interrupt foreground commands or refresh the prompt without closing the shell, ignores `SIGQUIT` (`Ctrl+\`) and `SIGTSTP` (`Ctrl+Z`) in the parent shell, and restores default signal dispositions (`SIG_DFL`) for child processes.
 - **Built-in commands**:
   - `cd [path]` — changes the current working directory (`cd` or `cd ~` goes to `$HOME`; `cd -` switches back to the previous directory).
   - `pwd` — prints the current working directory.
@@ -47,7 +48,7 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
 ## Project File Structure
 
 ```text
-mini-shell/
+unix-shell-c/
 ├── .gitignore        # Ignore rules for build/editor files
 ├── Makefile          # Build configuration
 ├── mini_shell.h      # Constants, structs, and function declarations
@@ -57,6 +58,7 @@ mini-shell/
 ├── helper_func.c     # Helper functions (my_getenv, file_exist, get_path, split_paths)
 ├── executor.c        # Single-command execution, I/O redirection (open_io), and execve
 ├── pipelines.c       # Multi-command pipeline execution and pipe descriptor wiring
+├── signals.c         # Shell signal setup and child signal reset
 └── README.md         # Project documentation
 ```
 
@@ -64,7 +66,7 @@ mini-shell/
 
 ## Future Goals
 
+- Add background process execution (`&`) and job control.
 - Add quote handling (`'...'`, `"..."`), escaping, and global `$VAR` expansion across all commands.
-- Add custom signal handling (e.g., `Ctrl+C` interrupting child processes without closing the shell).
 - Add `export` and `unset` built-ins for modifying environment variables.
 - Add command history and tab completion.
