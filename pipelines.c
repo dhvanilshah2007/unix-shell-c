@@ -37,7 +37,7 @@ int run_pipeline_builtin(struct command *cmd, char **env, size_t idx)
     return 0;
 }
 
-int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
+int pipeline_executor(struct command *cmd, char **env, size_t num_cmds, int is_bg)
 {
     if (cmd == NULL || num_cmds == 0)
     {
@@ -91,6 +91,27 @@ int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
         else if (pids[i] == 0)
         {
             reset_child_signals();
+            if(is_bg == 1)
+                setpgid(0,0);
+
+            if (i==0 && is_bg == 1 && cmd[0].in_file == NULL)
+            {
+                int in = open("/dev/null", O_RDONLY);
+                if (in == -1)
+                {
+                    perror("open");
+                    exit(EXIT_FAILURE);
+                }
+
+                if (dup2(in, STDIN_FILENO) == -1)
+                {
+                    perror("dup2");
+                    close(in);
+                    exit(EXIT_FAILURE);
+                }
+                close(in);
+            }
+            
             if (prev_read_fd != -1)
             {
                 if (dup2(prev_read_fd, STDIN_FILENO) == -1)
@@ -139,6 +160,10 @@ int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
         }
         else
         {
+            if (is_bg == 1)
+            {
+                setpgid(pids[i], pids[i]);
+            }
             if (prev_read_fd != -1)
             {
                 close(prev_read_fd);
@@ -149,6 +174,12 @@ int pipeline_executor(struct command *cmd, char **env, size_t num_cmds)
                 prev_read_fd = cur[0];
             }
         }
+    }
+
+    if (is_bg == 1)
+    {
+        add_bg_job(pids, num_cmds, cmd[0].args[0]);
+        return 0;
     }
 
     int ret = 0;

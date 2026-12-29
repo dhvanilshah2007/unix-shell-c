@@ -1,7 +1,8 @@
 #include "mini_shell.h"
 
-struct command *input_parser(char *input, size_t *num_cmds, int *safe_run)
+struct command *input_parser(char *input, size_t *num_cmds, int *safe_run, int *is_bg)
 {
+    *is_bg = 0;
     size_t cap = MAX_CMDS;
     struct command *cmd = calloc(cap, sizeof(struct command));
     if (cmd == NULL)
@@ -30,6 +31,13 @@ struct command *input_parser(char *input, size_t *num_cmds, int *safe_run)
 
         if (token == NULL)
         {
+            break;
+        }
+
+        if (*is_bg)
+        {
+            *safe_run = 0;
+            free(token);
             break;
         }
 
@@ -73,6 +81,16 @@ struct command *input_parser(char *input, size_t *num_cmds, int *safe_run)
                 perror("malloc");
                 exit(EXIT_FAILURE);
             }
+        }
+        else if (strcmp(token, "&") == 0)
+        {
+            if (pending != REDIR_NONE || (idx == 0 && cmd[cmd_idx].in_file == NULL && cmd[cmd_idx].out_file == NULL))
+            {
+                *safe_run = 0;
+                free(token);
+                break;
+            }
+            *is_bg = 1;
         }
         // io redirection
         else if (strcmp(token, "<") == 0 || strcmp(token, ">") == 0 || strcmp(token, ">>") == 0)
@@ -171,6 +189,11 @@ char *next_token(char *input, size_t *i)
         token_length = 1;
         (*i)++;
     }
+    else if (input[*i] == '&')
+    {
+        token_length = 1;
+        (*i)++;
+    }
     else if (input[*i] == '<')
     {
         token_length = 1;
@@ -189,7 +212,7 @@ char *next_token(char *input, size_t *i)
     }
     else
     {
-        while (input[*i] != '\0' && !is_delim(" |\t\r\n\a><", input[*i]))
+        while (input[*i] != '\0' && !is_delim(" |\t\r\n\a><&", input[*i]))
         {
             (*i)++;
             token_length++;

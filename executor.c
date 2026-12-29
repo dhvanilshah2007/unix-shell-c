@@ -1,6 +1,6 @@
 #include "mini_shell.h"
 
-int executor(struct command *cmd, char **env, size_t cmd_idx)
+int executor(struct command *cmd, char **env, size_t cmd_idx, int is_bg)
 {
     pid_t pid;
     int status;
@@ -14,11 +14,37 @@ int executor(struct command *cmd, char **env, size_t cmd_idx)
     else if (pid == 0)
     {
         reset_child_signals();
+        if (is_bg == 1)
+            setpgid(0, 0);
+
+        if (is_bg == 1 && cmd[cmd_idx].in_file == NULL)
+        {
+            int in = open("/dev/null", O_RDONLY);
+            if (in == -1)
+            {
+                perror("open");
+                exit(EXIT_FAILURE);
+            }
+
+            if (dup2(in, STDIN_FILENO) == -1)
+            {
+                perror("dup2");
+                close(in);
+                exit(EXIT_FAILURE);
+            }
+            close(in);
+        }
         child_process(cmd, env, cmd_idx);
         exit(EXIT_FAILURE);
     }
     else
     {
+        if (is_bg == 1)
+        {
+            setpgid(pid, pid);
+            add_bg_job(&pid, 1, cmd[cmd_idx].args[0]);
+            return 0;
+        }
         while (waitpid(pid, &status, 0) == -1)
         {
             if (errno == EINTR)

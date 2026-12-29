@@ -1,5 +1,5 @@
 TARGET = mini_shell
-OBJ = main.c input_parser.c builtin_cmds.c helper_func.c executor.c pipelines.c signals.c
+OBJ = main.c input_parser.c builtin_cmds.c helper_func.c executor.c pipelines.c signals.c bg_jobs.c
 CC = gcc
 CFLAGS = -Wall -Wextra -Werror
 
