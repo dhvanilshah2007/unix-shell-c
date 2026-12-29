@@ -26,9 +26,10 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
 
 ---
 
-## Features
+## Features and Quirks
 
-- **Interactive prompt**: Displays a `[mini_shell]$ ` prompt and reads input line by line with `getline()`.
+### Features
+- **Interactive prompt**: Displays a colored `[mini_shell]$ ` prompt and reads input line by line with `getline()`.
 - **Tokenization & syntax checking**: Splits input on whitespace (` `, `\t`, `\r`, `\n`, `\a`) and operators (`|`, `&`, `<`, `>`, `>>`)—including unspaced forms like `cat<in.txt`, `ls|wc`, or `sleep 5&`—growing command and argument arrays dynamically and reporting syntax errors for incomplete or misplaced operators.
 - **Pipelines (`|`)**: Chains multiple commands concurrently using rolling pipes, supporting both built-in and external commands in pipeline stages.
 - **I/O redirection**: Supports `<` (input), `>` (output overwrite/truncate), and `>>` (output append) for built-in commands, external commands, redirection-only lines, and individual pipeline stages.
@@ -43,6 +44,17 @@ To exit the shell, type `exit` or `quit`, or press `Ctrl+D` (EOF).
   - `help` — prints a summary of built-in commands.
   - `exit` / `quit` — exits the shell.
 - **External command execution**: Forks child processes (`fork`), applies I/O redirection (`open` + `dup2`), runs direct paths containing `/` (such as `/bin/ls` or `./program`), searches directories in `PATH` with `access(..., X_OK)` and `execve`, falls back to checking the current working directory, and waits (`waitpid`) in the parent while reporting signal terminations (including `SIGSEGV`).
+
+### Quirks
+- **No quoting or escaping**: Quotes (`'...'`, `"..."`) and backslashes (`\`) are treated as literal characters, so arguments containing spaces or literal `|`, `<`, `>`, or `&` cannot be escaped.
+- **Limited `$VAR` expansion**: Environment variable expansion only works in `echo` and only when an entire token begins with `$` (for example, `echo $HOME` expands, while `echo $HOME/bin` or `ls $HOME` does not).
+- **Multiple redirections keep only the last file**: For commands like `ls > a.txt > b.txt`, only the final target per stream (`b.txt`) is opened; earlier files (`a.txt`) are not created or truncated.
+- **`which` prints all `PATH` matches**: `which` prints every matching executable across all `PATH` directories instead of stopping at the first match, and does not report built-in commands.
+- **Limited `cd` tilde & path size**: `cd ~` only expands standalone `~` (not `~/subdir`), and the previous-directory buffer (`initial_dir`) has a fixed `MAX_PATH` (`1024`-byte) capacity.
+- **Empty/unset `PATH` skips `cwd` fallback**: If `PATH` is unset or empty (`""`), external command lookup returns early without falling back to the current working directory.
+- **Background job limits & prompt-time reaping**: Up to `MAX_JOBS` (`64`) concurrent background jobs are tracked; completion messages (`[id]+ Done`) appear before the next prompt rather than asynchronously while idle, and job-control built-ins (`jobs`, `fg`, `bg`) are not present.
+- **Read-only environment**: `export` and `unset` are not implemented, so the shell uses the inherited `env` as-is.
+- **POSIX-only**: Depends on POSIX system calls (`fork`, `execve`, `pipe`, `dup2`, `sigaction`, `setpgid`, `getline`), requiring Linux, macOS, or WSL on Windows.
 
 ---
 
@@ -67,9 +79,9 @@ unix-shell-c/
 
 ---
 
-## Future Goals
+## Future Improvements
 
-- Add job control built-ins (`jobs`, `fg`, `bg`) and stopped-job management.
 - Add quote handling (`'...'`, `"..."`), escaping, and global `$VAR` expansion across all commands.
+- Add job control built-ins (`jobs`, `fg`, `bg`) and stopped-job (`SIGTSTP`) support.
 - Add `export` and `unset` built-ins for modifying environment variables.
 - Add command history and tab completion.
